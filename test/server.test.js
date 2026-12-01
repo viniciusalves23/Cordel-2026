@@ -4,7 +4,7 @@ const { once } = require('node:events');
 const test = require('node:test');
 
 process.env.SUPABASE_URL = 'https://supabase.test';
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret';
+process.env.SUPABASE_SECRET_KEY = 'sb_secret_test';
 
 const supabaseRequests = [];
 const originalFetch = global.fetch;
@@ -105,6 +105,34 @@ test('allows public booklet creation through the server API', async () => {
   assert.equal(response.status, 201);
   assert.equal(response.body.name, 'Livreto de teste');
   assert.equal(supabaseRequests.at(-1).options.method, 'POST');
+  assert.equal(supabaseRequests.at(-1).options.headers.apikey, 'sb_secret_test');
+  assert.equal(supabaseRequests.at(-1).options.headers.Authorization, undefined);
+});
+
+test('supports the legacy service-role environment variable', async () => {
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_SECRET_KEY;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'legacy-service-role-key';
+  let response;
+  let headers;
+  try {
+    response = await request('/api/booklets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Livreto legado', description: '' })
+    });
+    headers = supabaseRequests.at(-1).options.headers;
+  } finally {
+    if (secretKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = secretKey;
+    if (serviceRoleKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = serviceRoleKey;
+  }
+
+  assert.equal(response.status, 201);
+  assert.equal(headers.apikey, 'legacy-service-role-key');
+  assert.equal(headers.Authorization, 'Bearer legacy-service-role-key');
 });
 
 test('rejects invalid page image URLs before writing to the database', async () => {
@@ -127,9 +155,12 @@ test('rejects invalid page image URLs before writing to the database', async () 
 test('uploads valid images to the public storage bucket', async () => {
   const form = imageForm('image/jpeg', Buffer.from([0xff, 0xd8, 0xff, 0x00]));
   const response = await request('/api/uploads', { method: 'POST', ...form });
+  const headers = supabaseRequests.at(-1).options.headers;
 
   assert.equal(response.status, 201);
   assert.match(response.body.image_url, /^https:\/\/supabase\.test\/storage\/v1\/object\/public\/cordel-pages\/uploads\//);
+  assert.equal(headers.apikey, 'sb_secret_test');
+  assert.equal(headers.Authorization, undefined);
 });
 
 test('rejects invalid image content before sending it to storage', async () => {

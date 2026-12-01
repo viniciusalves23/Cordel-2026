@@ -36,13 +36,19 @@ app.use('/api', (request, response, next) => {
 
 function getSupabaseConfig() {
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
-    const error = new Error('Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no servidor.');
+    const error = new Error('Configure SUPABASE_URL e SUPABASE_SECRET_KEY no servidor.');
     error.status = 503;
     throw error;
   }
   return { url: url.replace(/\/+$/, ''), key };
+}
+
+function supabaseAuthHeaders(key) {
+  const headers = { apikey: key };
+  if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
+  return headers;
 }
 
 async function supabaseRequest(tableOrRpc, query = '', options = {}) {
@@ -51,8 +57,7 @@ async function supabaseRequest(tableOrRpc, query = '', options = {}) {
     ? `${url}/rest/v1/${tableOrRpc}`
     : `${url}/rest/v1/${tableOrRpc}${query ? `?${query}` : ''}`;
   const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
+    ...supabaseAuthHeaders(key),
     Accept: 'application/json'
   };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -181,8 +186,7 @@ app.post('/api/uploads', (request, response, next) => {
   const result = await fetch(`${url}/storage/v1/object/${STORAGE_BUCKET}/${encodedPath}`, {
     method: 'POST',
     headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
+      ...supabaseAuthHeaders(key),
       'Content-Type': request.file.mimetype
     },
     body: request.file.buffer

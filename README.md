@@ -6,7 +6,7 @@ Plataforma Node.js pública para ler e administrar livretos de cordel. O servido
 
 - Node.js 20 ou superior
 - Projeto Supabase
-- Chave `service_role` do Supabase, guardada somente nas variáveis de ambiente do servidor
+- Chave secreta (`sb_secret_...`) do Supabase, guardada somente nas variáveis de ambiente do servidor
 
 ## Configuração local
 
@@ -16,7 +16,7 @@ Plataforma Node.js pública para ler e administrar livretos de cordel. O servido
    npm install
    ```
 
-2. Copie `.env.example` para `.env` e preencha `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`. Obtenha a chave secreta nas configurações de API do Supabase; nunca use a chave publicável como chave do servidor.
+2. Copie `.env.example` para `.env` e preencha `SUPABASE_URL` e `SUPABASE_SECRET_KEY`. Obtenha a chave secreta (`sb_secret_...`) nas configurações de API do Supabase; nunca use a chave publicável como chave do servidor.
 3. Execute `database/schema.sql` no SQL Editor do Supabase. Ele cria as tabelas e o bucket de imagens.
 4. Inicie o servidor:
 
@@ -33,11 +33,11 @@ Plataforma Node.js pública para ler e administrar livretos de cordel. O servido
 3. Configure estas variáveis de ambiente no projeto Vercel:
 
    - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY` (chave secreta do projeto)
+   - `SUPABASE_SECRET_KEY` (chave secreta `sb_secret_...` do projeto)
 
 4. Faça o deploy. A Vercel detecta o servidor Express em `server.js`; os arquivos do diretório `public` são servidos pela CDN.
 
-Nunca coloque a chave `service_role` no HTML, em `public/` ou em variáveis públicas `VITE_*`.
+Nunca coloque a chave secreta no HTML, em `public/` ou em variáveis públicas `VITE_*`. O servidor também aceita a antiga variável `SUPABASE_SERVICE_ROLE_KEY` para compatibilidade, mas prefira `SUPABASE_SECRET_KEY` com uma chave `sb_secret_...`.
 
 ## Administração
 
