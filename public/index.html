@@ -11,19 +11,16 @@
     .book-spread {
       position: relative;
       width: 100%;
+      max-width: 1040px;
       margin-inline: auto;
       perspective: 1800px;
-    }
-    .book-spread.double {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      max-width: 1040px;
       aspect-ratio: 1.414 / 1;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 24px 60px -28px rgba(15, 23, 42, .55), inset 0 0 20px rgba(15, 23, 42, .08);
     }
-    .book-spread.single {
-      display: grid;
-      grid-template-columns: minmax(0, 520px);
-      justify-content: center;
+    .book-spread.cover-only {
       max-width: 520px;
       aspect-ratio: 0.707 / 1;
     }
@@ -33,30 +30,16 @@
     .book-spread:not(.hidden) {
       animation: spread-open 360ms cubic-bezier(.2,.7,.2,1) both;
     }
-    .book-page {
-      position: relative;
-      min-width: 0;
-      overflow: hidden;
-      background: #fff;
-      box-shadow: inset 0 0 18px rgba(15, 23, 42, .08);
-    }
-    .book-page.left {
-      border-radius: 16px 0 0 16px;
-      box-shadow: inset -14px 0 18px -18px rgba(15, 23, 42, .55);
-    }
-    .book-page.right {
-      border-radius: 0 16px 16px 0;
-      box-shadow: inset 14px 0 18px -18px rgba(15, 23, 42, .55);
-    }
-    .book-spread.double::after {
+    .book-spread.sheet::after {
       position: absolute;
-      top: 1%;
-      bottom: 1%;
+      top: 0;
+      bottom: 0;
       left: 50%;
-      width: 18px;
+      z-index: 1;
+      width: 10px;
       content: "";
       transform: translateX(-50%);
-      background: linear-gradient(90deg, rgba(15,23,42,.12), rgba(255,255,255,.55), rgba(15,23,42,.12));
+      background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .18), rgba(255, 255, 255, .18), transparent);
       pointer-events: none;
     }
     @keyframes spread-open {
@@ -89,12 +72,8 @@
       background: #f3f4f6;
     }
     @media (max-width: 640px) {
-      .book-spread.double {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        aspect-ratio: 1.414 / 1;
-      }
-      .book-spread.double::after { width: 8px; }
-      .book-page { aspect-ratio: .707 / 1; border-radius: 12px !important; }
+      .book-spread { border-radius: 10px; }
+      .book-spread.sheet::after { width: 6px; }
     }
   </style>
 </head>
@@ -218,11 +197,11 @@
       </div>
 
       <div class="flex flex-col items-center gap-4">
-        <div id="sheetIndicators" class="flex justify-center gap-2" aria-label="Páginas do livreto">
+        <div id="sheetIndicators" class="flex justify-center gap-2" aria-label="Aberturas do livreto">
           <!-- Clickable spread indicators are generated here. -->
         </div>
         <p class="max-w-2xl text-center text-xs leading-relaxed text-gray-500">
-          A simulação percorre as frentes das folhas de fora para dentro e depois os versos de dentro para fora. Use as setas do teclado ou os botões para folhear.
+          Cada imagem mostra um lado A4 em paisagem com duas páginas; a linha central é a dobra. Com 6 imagens, a leitura fica 1, 3, 5, 6, 4, 2.
         </p>
       </div>
     </div>
@@ -257,22 +236,22 @@
                     <textarea id="bookletDescription" rows="3" maxlength="2000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Conte um pouquinho sobre este cordel"></textarea>
                   </div>
                   <div>
-                    <label for="bookletCoverFile" class="block text-sm font-medium text-gray-700 mb-1">Imagem da capa</label>
+                    <label for="bookletCoverFile" class="block text-sm font-medium text-gray-700 mb-1">Imagem de apresentação</label>
                     <input type="file" id="bookletCoverFile" accept="image/jpeg,image/png,image/webp" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
-                    <p class="mt-1 text-xs text-gray-500">Opcional · JPG, PNG ou WebP · até 4 MB</p>
+                    <p class="mt-1 text-xs text-gray-500">Opcional · aparece no cartão da biblioteca. As imagens A4 formam a capa física no leitor.</p>
                     <button type="button" onclick="app.clearBookletCover()" class="mt-2 text-sm text-gray-500 hover:text-red-600">Remover imagem da capa</button>
                   </div>
                 </div>
                 <aside class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
-                  <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Prévia do livreto</p>
+                  <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Prévia do cartão na biblioteca</p>
                   <div class="relative aspect-[3/4] overflow-hidden rounded-xl bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100">
-                    <img id="bookletCoverPreview" class="hidden absolute inset-0 h-full w-full object-cover" alt="Prévia da capa do livreto">
+                    <img id="bookletCoverPreview" class="hidden absolute inset-0 h-full w-full object-cover" alt="Prévia da imagem de apresentação">
                     <div id="bookletCoverPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-amber-800">
                       <svg class="h-14 w-14 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 4.75A2.75 2.75 0 0 1 7.75 2H20v17H7.75A2.75 2.75 0 0 0 5 21.75v-17Z"></path>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 6h7M9 9h7"></path>
                       </svg>
-                      <span class="text-center text-sm font-medium">Sua capa aparece aqui</span>
+                      <span class="text-center text-sm font-medium">Sua imagem aparece aqui</span>
                     </div>
                     <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12 text-white">
                       <h5 id="bookletPreviewTitle" class="font-semibold leading-tight">Seu novo cordel</h5>
@@ -303,7 +282,7 @@
     <div id="pageEditorModal" class="fixed inset-0 z-[70] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-          <h3 id="pageEditorTitle" class="text-lg font-bold text-gray-800">Editar Página</h3>
+          <h3 id="pageEditorTitle" class="text-lg font-bold text-gray-800">Editar imagem</h3>
           <button onclick="app.closePageEditor()" class="text-gray-400 hover:text-gray-600">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -317,7 +296,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Ordem da imagem</label>
               <input type="number" id="pageNumber" min="1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex: 1">
-              <p class="mt-1 text-xs text-gray-500">1 = frente da folha 1, 2 = verso, 3 = frente da próxima folha. Com 6 imagens, a leitura fica 1, 3, 5, 6, 4, 2.</p>
+              <p class="mt-1 text-xs text-gray-500">Cada imagem é um lado A4 paisagem com duas páginas. 1 = frente da folha 1, 2 = verso, 3 = frente da próxima folha.</p>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Lado da folha</label>
@@ -336,11 +315,11 @@
               <input type="text" id="pageImageUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="https://exemplo.com/imagem.jpg">
             </div>
             <div class="overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
-              <img id="pageImagePreview" class="hidden max-h-64 w-full object-contain" alt="Prévia da página">
-              <div id="pageImagePlaceholder" class="flex min-h-32 items-center justify-center px-4 text-center text-sm text-gray-400">A prévia da página aparecerá aqui</div>
+              <img id="pageImagePreview" class="hidden max-h-64 w-full object-contain" alt="Prévia da imagem A4">
+              <div id="pageImagePlaceholder" class="flex min-h-32 items-center justify-center px-4 text-center text-sm text-gray-400">A prévia da imagem aparecerá aqui</div>
             </div>
             <div class="flex gap-3">
-              <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Página</button>
+              <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar imagem</button>
               <button type="button" onclick="app.closePageEditor()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
             </div>
           </form>
@@ -352,8 +331,8 @@
     <div id="pageManagerModal" class="fixed inset-0 z-[55] hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-          <h3 id="pageManagerTitle" class="text-lg font-bold text-gray-800">Páginas do livreto</h3>
-          <button onclick="app.closePageManager()" aria-label="Fechar páginas" class="text-gray-400 hover:text-gray-600">
+          <h3 id="pageManagerTitle" class="text-lg font-bold text-gray-800">Imagens do livreto</h3>
+          <button onclick="app.closePageManager()" aria-label="Fechar imagens" class="text-gray-400 hover:text-gray-600">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
@@ -361,7 +340,7 @@
         </div>
         <div class="p-6">
           <p class="mb-4 rounded-lg bg-blue-50 p-3 text-sm leading-relaxed text-blue-900">
-            Adicione as imagens na ordem de impressão: frente e verso de cada folha. O leitor organiza as frentes de fora para dentro e os versos no caminho de volta. Exemplo com 6 imagens: 1, 3, 5, 6, 4, 2.
+            Cada arquivo já mostra duas páginas lado a lado; a divisão central é a dobra. Adicione na ordem de impressão: 1 frente e 2 verso da folha 1, 3 frente e 4 verso da folha 2. Com 6 imagens, o leitor mostra 1, 3, 5, 6, 4, 2.
           </p>
           <div id="managedPages" class="space-y-2"></div>
           <button onclick="app.addBookletPage(app.managingBookletId)" class="mt-5 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800">+ Adicionar imagem da folha</button>
@@ -592,7 +571,7 @@
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                Páginas dinâmicas
+                Leitura com dobra central
               </div>
             </div>
           </div>
@@ -614,7 +593,7 @@
           pages = await this.request(`/api/booklets/${encodeURIComponent(bookletId)}/pages`);
         } catch (error) {
           console.error(error);
-          this.showToast('Erro ao carregar páginas', 'error');
+          this.showToast('Erro ao carregar imagens', 'error');
           return;
         }
         if (!this.currentBooklet) {
@@ -622,7 +601,7 @@
           return;
         }
         if (!pages.length && !this.currentBooklet.cover_image_url) {
-          this.showToast('Este livreto ainda não tem páginas.');
+          this.showToast('Este livreto ainda não tem imagens A4.');
           return;
         }
 
@@ -652,52 +631,28 @@
         const foldedPages = [
           ...sheets.map(sheet => sheet[0]),
           ...sheets.slice().reverse().map(sheet => sheet[1]).filter(Boolean)
-        ].map(page => ({ page, number: page.page_number }));
-        this.readingSpreads = [];
-
-        if (this.currentBooklet.cover_image_url) {
+        ];
+        this.readingSpreads = foldedPages.map(page => ({
+          page,
+          isCover: false,
+          kind: `Imagem ${page.page_number} · folha ${Math.ceil(page.page_number / 2)} · ${page.page_type}`
+        }));
+        if (!this.readingSpreads.length && this.currentBooklet.cover_image_url) {
           this.readingSpreads.push({
-            right: { page: { image_url: this.currentBooklet.cover_image_url }, number: 'Capa' },
+            page: { image_url: this.currentBooklet.cover_image_url },
+            isCover: true,
             kind: 'Capa'
           });
-          for (let index = 0; index < foldedPages.length; index += 2) {
-            this.readingSpreads.push({
-              left: foldedPages[index],
-              right: foldedPages[index + 1] || null,
-              kind: 'Miolo'
-            });
-          }
-        } else {
-          const innerPages = foldedPages.slice(1, -1);
-          if (foldedPages.length) this.readingSpreads.push({ right: foldedPages[0], kind: 'Capa' });
-          for (let index = 0; index < innerPages.length; index += 2) {
-            this.readingSpreads.push({
-              left: innerPages[index],
-              right: innerPages[index + 1] || null,
-              kind: 'Miolo'
-            });
-          }
-          if (foldedPages.length > 1) {
-            this.readingSpreads.push({ left: foldedPages[foldedPages.length - 1], kind: 'Contracapa' });
-          }
         }
 
-        const renderPage = (entry, side) => entry ? `
-          <div class="book-page ${side}">
-            <img class="page-image absolute inset-0 h-full w-full cursor-zoom-in object-contain p-2 sm:p-4" alt="${typeof entry.number === 'number' ? `Imagem ${entry.number} do livreto` : 'Capa do livreto'}" src="${this.escapeHtml(entry.page.image_url)}">
-            <span class="absolute bottom-2 ${side === 'left' ? 'left-3' : 'right-3'} rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-gray-500 shadow-sm">${typeof entry.number === 'number' ? `Imagem ${entry.number}` : entry.number}</span>
-          </div>
-        ` : '';
-
         container.innerHTML = this.readingSpreads.map((spread, index) => `
-          <section id="spread${index}" class="book-spread ${spread.left && spread.right ? 'double' : 'single'} ${index ? 'hidden' : ''}" aria-label="${spread.kind} do livreto">
-            ${renderPage(spread.left, 'left')}
-            ${renderPage(spread.right, 'right')}
+          <section id="spread${index}" class="book-spread ${spread.isCover ? 'cover-only' : 'sheet'} ${index ? 'hidden' : ''}" aria-label="${this.escapeHtml(spread.kind)}">
+            <img class="page-image absolute inset-0 h-full w-full cursor-zoom-in object-contain" alt="${spread.isCover ? 'Capa do livreto' : `Imagem ${spread.page.page_number}, folha ${Math.ceil(spread.page.page_number / 2)}, ${this.escapeHtml(spread.page.page_type)}`}" src="${this.escapeHtml(spread.page.image_url)}">
           </section>
         `).join('');
 
         indicators.innerHTML = this.readingSpreads.map((_, index) => `
-          <button type="button" id="indicator${index}" onclick="app.goToSheet(${index})" aria-label="Ir para parte ${index + 1}" class="h-2.5 w-2.5 rounded-full transition-all ${index ? 'bg-gray-300 hover:bg-gray-400' : 'w-7 bg-blue-700'}"></button>
+          <button type="button" id="indicator${index}" onclick="app.goToSheet(${index})" aria-label="Ir para abertura ${index + 1}" class="h-2.5 w-2.5 rounded-full transition-all ${index ? 'bg-gray-300 hover:bg-gray-400' : 'w-7 bg-blue-700'}"></button>
         `).join('');
 
         container.querySelectorAll('.page-image').forEach(img => {
@@ -727,7 +682,7 @@
         });
 
         const spread = this.readingSpreads[this.currentSheet];
-        document.getElementById('readingPosition').textContent = `Parte ${this.currentSheet + 1} de ${totalSpreads}`;
+        document.getElementById('readingPosition').textContent = `Abertura ${this.currentSheet + 1} de ${totalSpreads}`;
         document.getElementById('readingKind').textContent = spread ? spread.kind : '';
         document.getElementById('prevBtn').disabled = this.currentSheet === 0;
         document.getElementById('nextBtn').disabled = this.currentSheet >= totalSpreads - 1;
@@ -834,7 +789,7 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <button onclick="app.editBooklet('${booklet.id}')" class="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">Editar</button>
-                <button onclick="app.editBookletPages('${booklet.id}')" class="rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">Páginas</button>
+                <button onclick="app.editBookletPages('${booklet.id}')" class="rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100">Imagens</button>
                 <button onclick="app.reorderBookletPages('${booklet.id}')" class="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">Folhas</button>
                 <button onclick="app.deleteBooklet('${booklet.id}')" class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50">Excluir</button>
               </div>
@@ -843,7 +798,7 @@
         } catch (error) {
           console.error(error);
           container.textContent = error.message;
-          this.showToast('Erro ao carregar páginas dos livretos.', 'error');
+          this.showToast('Erro ao carregar imagens dos livretos.', 'error');
         }
       }
 
@@ -879,7 +834,7 @@
             });
             this.resetBookletForm();
             await this.loadBooklets();
-            this.showToast('Livreto criado! Agora escolha a imagem da primeira página.');
+            this.showToast('Livreto criado! Agora adicione as imagens A4 da impressão.');
             this.editBookletPages(booklet.id);
             await this.addBookletPage(booklet.id);
             return;
@@ -934,7 +889,7 @@
       editBookletPages(bookletId) {
         this.managingBookletId = bookletId;
         const booklet = this.booklets.find(item => item.id === bookletId);
-        document.getElementById('pageManagerTitle').textContent = `Páginas - ${booklet ? booklet.name : ''}`;
+        document.getElementById('pageManagerTitle').textContent = `Imagens - ${booklet ? booklet.name : ''}`;
         document.getElementById('pageManagerModal').classList.remove('hidden');
         this.renderPageManager();
       }
@@ -944,13 +899,13 @@
         try {
           const pages = await this.request(`/api/booklets/${encodeURIComponent(this.managingBookletId)}/pages`);
           if (!pages.length) {
-            container.innerHTML = '<p class="text-sm text-gray-500">Este livreto ainda não tem páginas.</p>';
+            container.innerHTML = '<p class="text-sm text-gray-500">Este livreto ainda não tem imagens.</p>';
             return;
           }
           container.innerHTML = pages.map(page => `
             <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
               <div class="flex min-w-0 items-center gap-3">
-                <img src="${this.escapeHtml(page.image_url)}" alt="" class="h-16 w-12 shrink-0 rounded-md bg-gray-100 object-cover">
+                <img src="${this.escapeHtml(page.image_url)}" alt="" class="h-14 w-20 shrink-0 rounded-md border border-gray-200 bg-gray-50 object-contain">
                 <div class="min-w-0">
                   <div class="font-medium text-gray-800">Imagem ${page.page_number}</div>
                   <div class="text-xs text-gray-500">Folha ${Math.ceil(page.page_number / 2)} · ${this.escapeHtml(page.page_type)}</div>
@@ -974,14 +929,14 @@
       }
 
       async deletePage(pageId) {
-        if (!confirm('Tem certeza que deseja excluir esta página?')) return;
+        if (!confirm('Tem certeza que deseja excluir esta imagem?')) return;
         try {
           await this.request(`/api/pages/${encodeURIComponent(pageId)}`, { method: 'DELETE' });
           await this.renderPageManager();
           await this.loadBooklets();
           await this.renderAdminBookletList();
           if (this.currentBookletId === this.managingBookletId) await this.openBooklet(this.currentBookletId);
-          this.showToast('Página excluída com sucesso!');
+          this.showToast('Imagem excluída com sucesso!');
         } catch (error) {
           this.showToast(error.message, 'error');
         }
@@ -997,7 +952,7 @@
         document.getElementById('pageForm').reset();
         pageIdInput.value = pageId || '';
         bookletIdInput.value = bookletId || '';
-        document.getElementById('pageEditorTitle').textContent = pageId ? 'Editar Página' : 'Adicionar Página';
+        document.getElementById('pageEditorTitle').textContent = pageId ? 'Editar imagem' : 'Adicionar imagem A4';
 
         if (pageId) {
           try {
@@ -1061,13 +1016,13 @@
               method: 'PATCH',
               body: JSON.stringify({ booklet_id: bookletId, page_number: pageNumber, page_type: pageType, image_url: imageUrl })
             });
-            this.showToast('Página atualizada com sucesso!');
+            this.showToast('Imagem atualizada com sucesso!');
           } else {
             await this.request('/api/pages', {
               method: 'POST',
               body: JSON.stringify({ booklet_id: bookletId, page_number: pageNumber, page_type: pageType, image_url: imageUrl })
             });
-            this.showToast('Página adicionada com sucesso!');
+            this.showToast('Imagem adicionada com sucesso!');
           }
           
           this.closePageEditor();
@@ -1077,7 +1032,7 @@
           if (this.currentBookletId === bookletId) await this.openBooklet(bookletId);
         } catch (error) {
           console.error(error);
-          this.showToast(error.message || 'Erro ao salvar página.', 'error');
+          this.showToast(error.message || 'Erro ao salvar imagem.', 'error');
         }
       }
 
@@ -1115,7 +1070,7 @@
             <div class="flex min-w-0 flex-1 items-center gap-3">
               ${sheet.map(page => `
                 <div class="flex min-w-0 items-center gap-2">
-                  <img src="${this.escapeHtml(page.image_url)}" alt="" class="h-14 w-10 shrink-0 rounded bg-gray-100 object-cover">
+                  <img src="${this.escapeHtml(page.image_url)}" alt="" class="h-11 w-16 shrink-0 rounded border border-gray-200 bg-gray-50 object-contain">
                   <span class="text-xs text-gray-600">${this.escapeHtml(page.page_type)}</span>
                 </div>
               `).join('')}
@@ -1174,7 +1129,7 @@
           this.renderAdminBookletList();
         } catch (error) {
           console.error(error);
-          this.showToast(error.message || 'Erro ao salvar ordem das páginas.', 'error');
+          this.showToast(error.message || 'Erro ao salvar a ordem das folhas.', 'error');
         }
       }
 
