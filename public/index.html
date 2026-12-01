@@ -635,9 +635,9 @@
         // Switch views
         document.getElementById('bookletListView').classList.add('hidden');
         document.getElementById('bookletViewerView').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         this.updateSheetDisplay();
+        window.scrollTo(0, 0);
       }
 
       renderSheets(pages) {
