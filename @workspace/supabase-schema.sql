@@ -78,6 +78,3 @@ CREATE TRIGGER update_cordel_pages_updated_at BEFORE UPDATE ON cordel_pages
 
 -- Inserir dados iniciais (exemplo - substitua pelos dados reais)
 -- Os dados devem ser inseridos via interface de administração ou script de migração
-
-</write_to_file>
-</write_file>
