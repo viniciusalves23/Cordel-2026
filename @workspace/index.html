@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head> 
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cordel 2026 - Visualizador de Livretos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .booklet-sheet {
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .booklet-page {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .booklet-page-back {
+      transform: rotateY(180deg);
+    }
+    .sheet-folded {
+      transform: rotateY(180deg);
+    }
+    .zoom-container {
+      cursor: zoom-in;
+    }
+    .zoom-container.zoomed {
+      cursor: zoom-out;
+    }
+    .page-image {
+      transition: transform 0.3s ease;
+    }
+    .page-image.zoomed {
+      transform: scale(2);
+      cursor: zoom-out;
+    }
+    .admin-panel {
+      backdrop-filter: blur(10px);
+    }
+    .fade-enter { opacity: 0; transform: translateY(10px); }
+    .fade-enter-active { opacity: 1; transform: translateY(0); transition: all 0.3s ease; }
+    .fade-exit { opacity: 1; transform: translateY(0); }
+    .fade-exit-active { opacity: 0; transform: translateY(10px); transition: all 0.3s ease; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16 items-center">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center text-white font-bold">C</div>
+          <h1 class="text-xl font-bold text-gray-800">Cordel 2026</h1>
+        </div>
+        <div class="flex items-center gap-4">
+          <button onclick="app.toggleAdmin()" id="adminBtn" class="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition">
+            Administração
+          </button>
+          <button onclick="app.refreshData()" class="px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition">
+            Atualizar
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    
+    <!-- Booklet Selection View -->
+    <div id="bookletListView" class="space-y-6">
+      <div class="flex justify-between items-center">
+        <h2 class="text-2xl font-bold text-gray-800">Meus Livretos</h2>
+        <button onclick="app.showAdminPanel()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-md">
+          + Novo Livreto
+        </button>
+      </div>
+
+      <div id="bookletGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Booklet cards will be injected here -->
+      </div>
+
+      <div id="emptyState" class="hidden text-center py-12">
+        <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 8.988 9.246 9 7.5 9S4.168 8.988 3 6.253m9 0h.01M12 6.253a4.87 4.87 0 01-1.125-2.284c0-1.098.396-2.153 1.028-3.02 1.548-2.174 4.318-4.046 7.47-4.046 2.582 0 4.92 1.37 6.84 3.572a18.95 18.95 0 01-2.33 5.278c-.776 1.565-2.152 2.93-4.06 3.77M12 15.75a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+        </div>
+        <p class="text-gray-500">Nenhum livreto encontrado. Adicione um novo livreto para começar.</p>
+      </div>
+    </div>
+
+    <!-- Booklet Viewer View -->
+    <div id="bookletViewerView" class="hidden space-y-6">
+      <div class="flex justify-between items-center">
+        <button onclick="app.showBookletList()" class="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+          Voltar
+        </button>
+        <h2 id="viewerTitle" class="text-2xl font-bold text-gray-800"></h2>
+        <div class="flex items-center gap-2">
+          <button onclick="app.zoomOut()" class="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 transition">-</button>
+          <span id="zoomLevel" class="text-sm font-mono text-gray-600">100%</span>
+          <button onclick="app.zoomIn()" class="p-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 transition">+</button>
+        </div>
+      </div>
+
+      <!-- Booklet Display -->
+      <div class="flex justify-center min-h-[600px]">
+        <div class="relative w-full max-w-2xl">
+          <!-- Sheet 1: Pages 1 & 2 -->
+          <div id="sheet1" class="booklet-sheet absolute inset-0 z-10">
+            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page1Img" class="page-image w-full h-full object-cover" alt="Página 1">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 1</div>
+            </div>
+            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page2Img" class="page-image w-full h-full object-cover" alt="Página 2">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 2</div>
+            </div>
+          </div>
+
+          <!-- Sheet 2: Pages 3 & 4 -->
+          <div id="sheet2" class="booklet-sheet absolute inset-0 z-20">
+            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page3Img" class="page-image w-full h-full object-cover" alt="Página 3">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 3</div>
+            </div>
+            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page4Img" class="page-image w-full h-full object-cover" alt="Página 4">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 4</div>
+            </div>
+          </div>
+
+          <!-- Sheet 3: Pages 5 & 6 -->
+          <div id="sheet3" class="booklet-sheet absolute inset-0 z-30">
+            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page5Img" class="page-image w-full h-full object-cover" alt="Página 5">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 5</div>
+            </div>
+            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+              <img id="page6Img" class="page-image w-full h-full object-cover" alt="Página 6">
+              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 6</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Controls -->
+      <div class="flex justify-center gap-4">
+        <button onclick="app.prevSheet()" id="prevBtn" class="px-6 py-3 bg-gray-800 text-white rounded-lg font-medium hover:bg-gray-900 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+          Folha Anterior
+        </button>
+        <button onclick="app.nextSheet()" id="nextBtn" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition shadow-lg">
+          Próxima Folha
+        </button>
+      </div>
+
+      <!-- Page Indicators -->
+      <div class="flex justify-center gap-2">
+        <div class="w-3 h-3 rounded-full bg-blue-600" id="indicator1"></div>
+        <div class="w-3 h-3 rounded-full bg-gray-300" id="indicator2"></div>
+        <div class="w-3 h-3 rounded-full bg-gray-300" id="indicator3"></div>
+      </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="hidden admin-panel fixed inset-0 z-50 bg-white/90 backdrop-blur-sm">
+      <div class="max-w-4xl mx-auto p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-xl font-bold text-gray-800">Gerenciar Livretos</h3>
+          <button onclick="app.hideAdminPanel()" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Booklet Form -->
+          <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+            <h4 class="text-lg font-semibold mb-4">Adicionar/Editar Livreto</h4>
+            <form id="bookletForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <input type="hidden" id="editBookletId">
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Livreto</label>
+                <input type="text" id="bookletName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex: O Cordel da Ana Alice">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                <textarea id="bookletDescription" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Descrição opcional"></textarea>
+              </div>
+              <div class="md:col-span-2 flex gap-3">
+                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Livreto</button>
+                <button type="button" onclick="app.resetBookletForm()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Booklet List -->
+          <div>
+            <h4 class="text-lg font-semibold mb-4">Livretos Existentes</h4>
+            <div id="adminBookletList" class="space-y-3">
+              <!-- Admin booklet items will be injected here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Editor Modal -->
+    <div id="pageEditorModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+          <h3 class="text-lg font-bold text-gray-800">Editar Página</h3>
+          <button onclick="app.closePageEditor()" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6">
+          <form id="pageForm" class="space-y-4">
+            <input type="hidden" id="editPageId">
+            <input type="hidden" id="editPageBookletId">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Número da Página (1-6)</label>
+              <select id="pageNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                <option value="1">Página 1</option>
+                <option value="2">Página 2</option>
+                <option value="3">Página 3</option>
+                <option value="4">Página 4</option>
+                <option value="5">Página 5</option>
+                <option value="6">Página 6</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+              <select id="pageType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                <option value="frente">Frente</option>
+                <option value="verso">Verso</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">URL da Imagem</label>
+              <input type="text" id="pageImageUrl" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="https://exemplo.com/imagem.jpg">
+            </div>
+            <div class="flex gap-3">
+              <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Página</button>
+              <button type="button" onclick="app.closePageEditor()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+      <div class="bg-gray-900 text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-3">
+        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastMessage" class="font-medium"></span>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // Supabase Configuration
+    const SUPABASE_URL = 'https://nvnpcnwpdomlzinjwawj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_YSL7vhdNKPW3o2UldKoQCA_0jUpJPQw';
+
+    // Initialize Supabase client
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    class CordelApp {
+      constructor() {
+        this.currentBookletId = null;
+        this.currentBooklet = null;
+        this.currentSheet = 0; // 0, 1, 2
+        this.zoomLevel = 1;
+        this.booklets = [];
+        this.isAdminVisible = false;
+        this.editingPageId = null;
+        
+        this.init();
+      }
+
+      async init() {
+        try {
+          await this.loadBooklets();
+          this.setupEventListeners();
+        } catch (error) {
+          console.error('Erro ao inicializar:', error);
+          this.showToast('Erro ao conectar com o Supabase. Verifique as configurações.', 'error');
+        }
+      }
+
+      setupEventListeners() {
+        // Booklet form
+        document.getElementById('bookletForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveBooklet();
+        });
+
+        // Page form
+        document.getElementById('pageForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.savePage();
+        });
+
+        // Zoom on page images
+        document.querySelectorAll('.page-image').forEach(img => {
+          img.addEventListener('click', (e) => {
+            if (this.zoomLevel === 1) {
+              this.zoomInPage(e.target);
+            } else {
+              this.zoomOutPage(e.target);
+            }
+          });
+        });
+      }
+
+      async loadBooklets() {
+        const { data, error } = await supabase
+          .from('cordel_booklets')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        this.booklets = data || [];
+        this.renderBookletList();
+      }
+
+      renderBookletList() {
+        const grid = document.getElementById('bookletGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        if (!this.booklets || this.booklets.length === 0) {
+          grid.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.innerHTML = this.booklets.map(booklet => `
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition cursor-pointer group" onclick="app.openBooklet('${booklet.id}')">
+            <div class="h-48 bg-gray-100 flex items-center justify-center relative overflow-hidden">
+              <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black/10"></div>
+              <span class="absolute bottom-2 left-2 text-xs font-medium text-white bg-black/60 px-2 py-1 rounded">${booklet.name}</span>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold text-gray-800">${booklet.name}</h3>
+              <p class="text-sm text-gray-500 mt-1">${booklet.description || 'Sem descrição'}</p>
+              <div class="mt-3 flex items-center text-xs text-gray-400">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                6 páginas
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      async openBooklet(bookletId) {
+        this.currentBookletId = bookletId;
+        this.currentSheet = 0;
+        
+        // Load pages for this booklet
+        const { data, error } = await supabase
+          .from('cordel_pages')
+          .select('*')
+          .eq('booklet_id', bookletId)
+          .order('page_number', { ascending: true });
+
+        if (error) {
+          console.error(error);
+          this.showToast('Erro ao carregar páginas', 'error');
+          return;
+        }
+
+        const pages = data || [];
+        this.currentBooklet = this.booklets.find(b => b.id === bookletId);
+        
+        // Update title
+        document.getElementById('viewerTitle').textContent = this.currentBooklet.name;
+
+        // Populate page images
+        const pageMap = {};
+        pages.forEach(p => {
+          pageMap[p.page_number] = p;
+        });
+
+        for (let i = 1; i <= 6; i++) {
+          const page = pageMap[i];
+          const imgElement = document.getElementById(`page${i}Img`);
+          if (page && page.image_url) {
+            imgElement.src = page.image_url;
+            imgElement.alt = `Página ${i}`;
+          } else {
+            imgElement.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500"><rect fill="%23e5e7eb" width="400" height="500"/><text x="50%" y="50%" font-size="24" fill="%239ca3af" text-anchor="middle" dy=".3em">Página ${i}</text></svg>';
+            imgElement.alt = `Página ${i} (não disponível)`;
+          }
+        }
+
+        // Switch views
+        document.getElementById('bookletListView').classList.add('hidden');
+        document.getElementById('bookletViewerView').classList.remove('hidden');
+
+        this.updateSheetDisplay();
+      }
+
+      showBookletList() {
+        document.getElementById('bookletViewerView').classList.add('hidden');
+        document.getElementById('bookletListView').classList.remove('hidden');
+        this.currentBookletId = null;
+        this.currentBooklet = null;
+      }
+
+      updateSheetDisplay() {
+        // Hide all sheets first
+        [1, 2, 3].forEach(i => {
+          const sheet = document.getElementById(`sheet${i}`);
+          sheet.classList.remove('sheet-folded');
+          sheet.style.zIndex = 10 - i;
+        });
+
+        // Show current sheet and fold previous ones
+        if (this.currentSheet === 0) {
+          // Show sheet 1 only
+          document.getElementById('sheet1').style.zIndex = 30;
+          document.getElementById('sheet2').style.zIndex = 20;
+          document.getElementById('sheet3').style.zIndex = 10;
+        } else if (this.currentSheet === 1) {
+          // Fold sheet 1, show sheet 2
+          document.getElementById('sheet1').classList.add('sheet-folded');
+          document.getElementById('sheet2').style.zIndex = 30;
+          document.getElementById('sheet3').style.zIndex = 20;
+        } else if (this.currentSheet === 2) {
+          // Fold sheets 1 and 2, show sheet 3
+          document.getElementById('sheet1').classList.add('sheet-folded');
+          document.getElementById('sheet2').classList.add('sheet-folded');
+          document.getElementById('sheet3').style.zIndex = 30;
+        }
+
+        // Update indicators
+        [1, 2, 3].forEach(i => {
+          const indicator = document.getElementById(`indicator${i}`);
+          if (i - 1 === this.currentSheet) {
+            indicator.className = 'w-3 h-3 rounded-full bg-blue-600';
+          } else {
+            indicator.className = 'w-3 h-3 rounded-full bg-gray-300';
+          }
+        });
+
+        // Update buttons
+        document.getElementById('prevBtn').disabled = this.currentSheet === 0;
+        document.getElementById('nextBtn').disabled = this.currentSheet === 2;
+      }
+
+      prevSheet() {
+        if (this.currentSheet > 0) {
+          this.currentSheet--;
+          this.updateSheetDisplay();
+        }
+      }
+
+      nextSheet() {
+        if (this.currentSheet < 2) {
+          this.currentSheet++;
+          this.updateSheetDisplay();
+        }
+      }
+
+      zoomIn() {
+        if (this.zoomLevel < 2) {
+          this.zoomLevel += 0.25;
+          document.getElementById('zoomLevel').textContent = Math.round(this.zoomLevel * 100) + '%';
+          document.querySelectorAll('.page-image').forEach(img => {
+            img.style.transform = `scale(${this.zoomLevel})`;
+          });
+        }
+      }
+
+      zoomOut() {
+        if (this.zoomLevel > 0.5) {
+          this.zoomLevel -= 0.25;
+          document.getElementById('zoomLevel').textContent = Math.round(this.zoomLevel * 100) + '%';
+          document.querySelectorAll('.page-image').forEach(img => {
+            img.style.transform = `scale(${this.zoomLevel})`;
+          });
+        }
+      }
+
+      zoomInPage(img) {
+        img.classList.add('zoomed');
+        img.style.transform = 'scale(2)';
+      }
+
+      zoomOutPage(img) {
+        img.classList.remove('zoomed');
+        img.style.transform = `scale(${this.zoomLevel})`;
+      }
+
+      // Admin Panel
+      toggleAdmin() {
+        this.isAdminVisible = !this.isAdminVisible;
+        const panel = document.getElementById('adminPanel');
+        const btn = document.getElementById('adminBtn');
+        
+        if (this.isAdminVisible) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-blue-100', 'text-blue-700');
+          this.renderAdminBookletList();
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-blue-100', 'text-blue-700');
+        }
+      }
+
+      showAdminPanel() {
+        this.isAdminVisible = true;
+        document.getElementById('adminPanel').classList.remove('hidden');
+        document.getElementById('adminBtn').classList.add('bg-blue-100', 'text-blue-700');
+        this.renderAdminBookletList();
+      }
+
+      hideAdminPanel() {
+        this.isAdminVisible = false;
+        document.getElementById('adminPanel').classList.add('hidden');
+        document.getElementById('adminBtn').classList.remove('bg-blue-100', 'text-blue-700');
+      }
+
+      async renderAdminBookletList() {
+        const container = document.getElementById('adminBookletList');
+        container.innerHTML = this.booklets.map(booklet => `
+          <div class="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+            <div>
+              <div class="font-medium text-gray-800">${booklet.name}</div>
+              <div class="text-xs text-gray-500">${booklet.id}</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="app.editBooklet('${booklet.id}')" class="text-blue-600 hover:text-blue-800 text-sm">Editar</button>
+              <button onclick="app.deleteBooklet('${booklet.id}')" class="text-red-600 hover:text-red-800 text-sm">Excluir</button>
+              <button onclick="app.editBookletPages('${booklet.id}')" class="text-green-600 hover:text-green-800 text-sm">Páginas</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      async saveBooklet() {
+        const name = document.getElementById('bookletName').value;
+        const description = document.getElementById('bookletDescription').value;
+        const editId = document.getElementById('editBookletId').value;
+
+        try {
+          if (editId) {
+            const { error } = await supabase
+              .from('cordel_booklets')
+              .update({ name, description })
+              .eq('id', editId);
+            if (error) throw error;
+            this.showToast('Livreto atualizado com sucesso!');
+          } else {
+            const { data, error } = await supabase
+              .from('cordel_booklets')
+              .insert([{ name, description }])
+              .select();
+            if (error) throw error;
+            
+            const newBooklet = data[0];
+            // Create default pages (1-6)
+            const defaultPages = [];
+            for (let i = 1; i <= 6; i++) {
+              defaultPages.push({
+                booklet_id: newBooklet.id,
+                page_number: i,
+                page_type: i % 2 === 1 ? 'frente' : 'verso',
+                image_url: ''
+              });
+            }
+            const { error: pagesError } = await supabase
+              .from('cordel_pages')
+              .insert(defaultPages);
+            if (pagesError) throw pagesError;
+            
+            this.showToast('Livreto criado com sucesso!');
+          }
+          
+          this.resetBookletForm();
+          await this.loadBooklets();
+        } catch (error) {
+          console.error(error);
+          this.showToast('Erro ao salvar livreto', 'error');
+        }
+      }
+
+      resetBookletForm() {
+        document.getElementById('bookletForm').reset();
+        document.getElementById('editBookletId').value = '';
+      }
+
+      editBooklet(id) {
+        const booklet = this.booklets.find(b => b.id === id);
+        if (!booklet) return;
+        
+        document.getElementById('editBookletId').value = booklet.id;
+        document.getElementById('bookletName').value = booklet.name;
+        document.getElementById('bookletDescription').value = booklet.description || '';
+      }
+
+      async deleteBooklet(id) {
+        if (!confirm('Tem certeza que deseja excluir este livreto?')) return;
+        
+        try {
+          const { error } = await supabase
+            .from('cordel_booklets')
+            .delete()
+            .eq('id', id);
+          if (error) throw error;
+          
+          this.showToast('Livreto excluído com sucesso!');
+          await this.loadBooklets();
+          this.renderAdminBookletList();
+        } catch (error) {
+          console.error(error);
+          this.showToast('Erro ao excluir livreto', 'error');
+        }
+      }
+
+      editBookletPages(bookletId) {
+        // Load pages for this booklet and show page editor
+        supabase
+          .from('cordel_pages')
+          .select('*')
+          .eq('booklet_id', bookletId)
+          .order('page_number', { ascending: true })
+          .then(({ data, error }) => {
+            if (error) {
+              console.error(error);
+              return;
+            }
+            
+            // Store bookletId for page editing
+            document.getElementById('editPageBookletId').value = bookletId;
+            
+            // Show first page for editing by default
+            if (data && data.length > 0) {
+              this.openPageEditor(data[0].id);
+            }
+          });
+      }
+
+      openPageEditor(pageId) {
+        const page = this.booklets.flatMap(b => b.pages || []).find(p => p.id === pageId);
+        // We need to fetch the page data
+        supabase
+          .from('cordel_pages')
+          .select('*')
+          .eq('id', pageId)
+          .single()
+          .then(({ data, error }) => {
+            if (error) {
+              console.error(error);
+              return;
+            }
+            
+            document.getElementById('editPageId').value = data.id;
+            document.getElementById('editPageBookletId').value = data.booklet_id;
+            document.getElementById('pageNumber').value = data.page_number;
+            document.getElementById('pageType').value = data.page_type;
+            document.getElementById('pageImageUrl').value = data.image_url;
+            
+            document.getElementById('pageEditorModal').classList.remove('hidden');
+          });
+      }
+
+      closePageEditor() {
+        document.getElementById('pageEditorModal').classList.add('hidden');
+        document.getElementById('pageForm').reset();
+        document.getElementById('editPageId').value = '';
+      }
+
+      async savePage() {
+        const pageId = document.getElementById('editPageId').value;
+        const bookletId = document.getElementById('editPageBookletId').value;
+        const pageNumber = parseInt(document.getElementById('pageNumber').value);
+        const pageType = document.getElementById('pageType').value;
+        const imageUrl = document.getElementById('pageImageUrl').value;
+
+        try {
+          if (pageId) {
+            const { error } = await supabase
+              .from('cordel_pages')
+              .update({ page_number: pageNumber, page_type: pageType, image_url: imageUrl })
+              .eq('id', pageId);
+            if (error) throw error;
+            this.showToast('Página atualizada com sucesso!');
+          } else {
+            const { error } = await supabase
+              .from('cordel_pages')
+              .insert([{ booklet_id: bookletId, page_number: pageNumber, page_type: pageType, image_url: imageUrl }]);
+            if (error) throw error;
+            this.showToast('Página adicionada com sucesso!');
+          }
+          
+          this.closePageEditor();
+        } catch (error) {
+          console.error(error);
+          this.showToast('Erro ao salvar página', 'error');
+        }
+      }
+
+      async refreshData() {
+        await this.loadBooklets();
+        this.showToast('Dados atualizados!');
+      }
+
+      showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        const messageEl = document.getElementById('toastMessage');
+        messageEl.textContent = message;
+        
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        
+        setTimeout(() => {
+          toast.classList.add('translate-y-20', 'opacity-0');
+        }, 3000);
+      }
+    }
+
+    // Initialize app
+    let app;
+    document.addEventListener('DOMContentLoaded', () => {
+      app = new CordelApp();
+    });
+  </script>
+</body>
+</html>
