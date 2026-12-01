@@ -95,10 +95,25 @@ function validateBooklet(body) {
   body = body && typeof body === 'object' ? body : {};
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const description = typeof body.description === 'string' ? body.description.trim() : '';
-  if (!name || name.length > 200 || description.length > 2000) {
-    return { error: 'Informe um nome de até 200 caracteres e uma descrição de até 2.000 caracteres.' };
+  const hasCoverImage = Object.prototype.hasOwnProperty.call(body, 'cover_image_url');
+  const coverImageUrl = typeof body.cover_image_url === 'string'
+    ? body.cover_image_url.trim() || null
+    : body.cover_image_url === null ? null : undefined;
+  let validCoverImageUrl = coverImageUrl === null;
+  if (coverImageUrl !== null && coverImageUrl !== undefined) {
+    try {
+      validCoverImageUrl = new URL(coverImageUrl).protocol === 'https:';
+    } catch {
+      validCoverImageUrl = false;
+    }
   }
-  return { value: { name, description } };
+  if (!name || name.length > 200 || description.length > 2000 ||
+      hasCoverImage && (coverImageUrl === undefined || !validCoverImageUrl || coverImageUrl !== null && coverImageUrl.length > 2048)) {
+    return { error: 'Confira o nome, a descrição e a URL HTTPS da capa.' };
+  }
+  const value = { name, description };
+  if (hasCoverImage) value.cover_image_url = coverImageUrl;
+  return { value };
 }
 
 function validatePage(body) {

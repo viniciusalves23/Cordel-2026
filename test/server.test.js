@@ -18,10 +18,12 @@ global.fetch = async (input, options = {}) => {
   supabaseRequests.push({ url, options });
 
   if (url.pathname === '/rest/v1/cordel_booklets' && options.method === 'POST') {
+    const body = JSON.parse(options.body);
     return jsonResponse([{
       id: '123e4567-e89b-42d3-a456-426614174000',
-      name: JSON.parse(options.body).name,
-      description: JSON.parse(options.body).description
+      name: body.name,
+      description: body.description,
+      cover_image_url: body.cover_image_url || null
     }], 201);
   }
   if (url.pathname.startsWith('/storage/v1/object/cordel-pages/')) {
@@ -99,14 +101,36 @@ test('allows public booklet creation through the server API', async () => {
   const response = await request('/api/booklets', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Livreto de teste', description: '' })
+    body: JSON.stringify({
+      name: 'Livreto de teste',
+      description: '',
+      cover_image_url: 'https://images.example.test/capa.jpg'
+    })
   });
 
   assert.equal(response.status, 201);
   assert.equal(response.body.name, 'Livreto de teste');
+  assert.equal(response.body.cover_image_url, 'https://images.example.test/capa.jpg');
+  assert.equal(JSON.parse(supabaseRequests.at(-1).options.body).cover_image_url, 'https://images.example.test/capa.jpg');
   assert.equal(supabaseRequests.at(-1).options.method, 'POST');
   assert.equal(supabaseRequests.at(-1).options.headers.apikey, 'sb_secret_test');
   assert.equal(supabaseRequests.at(-1).options.headers.Authorization, undefined);
+});
+
+test('rejects invalid booklet cover URLs before writing to the database', async () => {
+  const callsBefore = supabaseRequests.length;
+  const response = await request('/api/booklets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Livreto inválido',
+      description: '',
+      cover_image_url: 'javascript:alert(1)'
+    })
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(supabaseRequests.length, callsBefore);
 });
 
 test('supports the legacy service-role environment variable', async () => {

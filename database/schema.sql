@@ -3,9 +3,13 @@ CREATE TABLE IF NOT EXISTS public.cordel_booklets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
   description text NOT NULL DEFAULT '',
+  cover_image_url text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.cordel_booklets
+  ADD COLUMN IF NOT EXISTS cover_image_url text;
 
 CREATE TABLE IF NOT EXISTS public.cordel_pages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

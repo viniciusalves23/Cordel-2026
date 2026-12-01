@@ -154,19 +154,47 @@
         <div class="space-y-6">
           <!-- Booklet Form -->
           <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
-            <h4 class="text-lg font-semibold mb-4">Adicionar/Editar Livreto</h4>
-            <form id="bookletForm" class="space-y-4">
+            <h4 class="text-lg font-semibold mb-4">Criar um livreto</h4>
+            <form id="bookletForm" class="space-y-5">
               <input type="hidden" id="editBookletId">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Livreto</label>
-                <input type="text" id="bookletName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex: O Cordel da Ana Alice">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
-                <textarea id="bookletDescription" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Descrição opcional"></textarea>
+              <input type="hidden" id="bookletCoverUrl">
+              <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-6">
+                <div class="space-y-4">
+                  <div>
+                    <label for="bookletName" class="block text-sm font-medium text-gray-700 mb-1">Nome do livreto</label>
+                    <input type="text" id="bookletName" required maxlength="200" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex.: As aventuras de Ana">
+                  </div>
+                  <div>
+                    <label for="bookletDescription" class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                    <textarea id="bookletDescription" rows="3" maxlength="2000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Conte um pouquinho sobre este cordel"></textarea>
+                  </div>
+                  <div>
+                    <label for="bookletCoverFile" class="block text-sm font-medium text-gray-700 mb-1">Imagem da capa</label>
+                    <input type="file" id="bookletCoverFile" accept="image/jpeg,image/png,image/webp" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                    <p class="mt-1 text-xs text-gray-500">Opcional · JPG, PNG ou WebP · até 4 MB</p>
+                    <button type="button" onclick="app.clearBookletCover()" class="mt-2 text-sm text-gray-500 hover:text-red-600">Remover imagem da capa</button>
+                  </div>
+                </div>
+                <aside class="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
+                  <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Prévia do livreto</p>
+                  <div class="relative aspect-[3/4] overflow-hidden rounded-xl bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100">
+                    <img id="bookletCoverPreview" class="hidden absolute inset-0 h-full w-full object-cover" alt="Prévia da capa do livreto">
+                    <div id="bookletCoverPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-amber-800">
+                      <svg class="h-14 w-14 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 4.75A2.75 2.75 0 0 1 7.75 2H20v17H7.75A2.75 2.75 0 0 0 5 21.75v-17Z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 6h7M9 9h7"></path>
+                      </svg>
+                      <span class="text-center text-sm font-medium">Sua capa aparece aqui</span>
+                    </div>
+                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12 text-white">
+                      <h5 id="bookletPreviewTitle" class="font-semibold leading-tight">Seu novo cordel</h5>
+                      <p id="bookletPreviewDescription" class="mt-1 line-clamp-2 text-xs text-white/80">A descrição do livreto aparecerá aqui.</p>
+                    </div>
+                  </div>
+                </aside>
               </div>
               <div class="flex gap-3">
-                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Livreto</button>
+                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar livreto</button>
                 <button type="button" onclick="app.resetBookletForm()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
               </div>
             </form>
@@ -217,6 +245,10 @@
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Ou URL pública da imagem</label>
               <input type="text" id="pageImageUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="https://exemplo.com/imagem.jpg">
+            </div>
+            <div class="overflow-hidden rounded-lg border border-dashed border-gray-300 bg-gray-50">
+              <img id="pageImagePreview" class="hidden max-h-64 w-full object-contain" alt="Prévia da página">
+              <div id="pageImagePlaceholder" class="flex min-h-32 items-center justify-center px-4 text-center text-sm text-gray-400">A prévia da página aparecerá aqui</div>
             </div>
             <div class="flex gap-3">
               <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Página</button>
@@ -292,6 +324,8 @@
         this.isAdminVisible = false;
         this.reorderingBookletId = null;
         this.reorderingPages = [];
+        this.coverPreviewObjectUrl = null;
+        this.pagePreviewObjectUrl = null;
         
         this.init();
       }
@@ -316,6 +350,9 @@
           headers
         });
         if (response.status === 204) return null;
+        if (!(response.headers.get('content-type') || '').includes('application/json')) {
+          throw new Error(`A API respondeu HTTP ${response.status} sem JSON. Verifique se o projeto da Vercel está configurado como Express.`);
+        }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
         return data;
@@ -344,6 +381,12 @@
           this.savePage();
         });
 
+        document.getElementById('bookletCoverFile').addEventListener('change', () => this.updateBookletPreview());
+        document.getElementById('bookletName').addEventListener('input', () => this.updateBookletPreview());
+        document.getElementById('bookletDescription').addEventListener('input', () => this.updateBookletPreview());
+        document.getElementById('pageImageFile').addEventListener('change', () => this.updatePageImagePreview());
+        document.getElementById('pageImageUrl').addEventListener('input', () => this.updatePageImagePreview());
+
         // Zoom on page images
         document.querySelectorAll('.page-image').forEach(img => {
           img.addEventListener('click', (e) => {
@@ -354,6 +397,62 @@
             }
           });
         });
+      }
+
+      updateBookletPreview() {
+        if (this.coverPreviewObjectUrl) {
+          URL.revokeObjectURL(this.coverPreviewObjectUrl);
+          this.coverPreviewObjectUrl = null;
+        }
+
+        const file = document.getElementById('bookletCoverFile').files[0];
+        const savedUrl = document.getElementById('bookletCoverUrl').value;
+        const imageUrl = file ? (this.coverPreviewObjectUrl = URL.createObjectURL(file)) : savedUrl;
+        const image = document.getElementById('bookletCoverPreview');
+        const placeholder = document.getElementById('bookletCoverPlaceholder');
+        if (imageUrl) {
+          image.src = imageUrl;
+          image.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+        } else {
+          image.removeAttribute('src');
+          image.classList.add('hidden');
+          placeholder.classList.remove('hidden');
+        }
+
+        const name = document.getElementById('bookletName').value.trim();
+        const description = document.getElementById('bookletDescription').value.trim();
+        document.getElementById('bookletPreviewTitle').textContent = name || 'Seu novo cordel';
+        document.getElementById('bookletPreviewDescription').textContent = description || 'A descrição do livreto aparecerá aqui.';
+      }
+
+      clearBookletCover() {
+        document.getElementById('bookletCoverFile').value = '';
+        document.getElementById('bookletCoverUrl').value = '';
+        this.updateBookletPreview();
+      }
+
+      updatePageImagePreview() {
+        if (this.pagePreviewObjectUrl) {
+          URL.revokeObjectURL(this.pagePreviewObjectUrl);
+          this.pagePreviewObjectUrl = null;
+        }
+
+        const file = document.getElementById('pageImageFile').files[0];
+        const imageUrl = file
+          ? (this.pagePreviewObjectUrl = URL.createObjectURL(file))
+          : document.getElementById('pageImageUrl').value.trim();
+        const image = document.getElementById('pageImagePreview');
+        const placeholder = document.getElementById('pageImagePlaceholder');
+        if (imageUrl) {
+          image.src = imageUrl;
+          image.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+        } else {
+          image.removeAttribute('src');
+          image.classList.add('hidden');
+          placeholder.classList.remove('hidden');
+        }
       }
 
       async loadBooklets() {
@@ -374,8 +473,11 @@
         emptyState.classList.add('hidden');
         grid.innerHTML = this.booklets.map(booklet => `
           <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition cursor-pointer group" onclick="app.openBooklet('${this.escapeHtml(booklet.id)}')">
-            <div class="h-48 bg-gray-100 flex items-center justify-center relative overflow-hidden">
-              <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black/10"></div>
+            <div class="relative h-56 overflow-hidden bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100">
+              ${booklet.cover_image_url
+                ? `<img src="${this.escapeHtml(booklet.cover_image_url)}" alt="Capa de ${this.escapeHtml(booklet.name)}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">`
+                : `<div class="flex h-full flex-col items-center justify-center gap-3 text-amber-800"><svg class="h-12 w-12 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 4.75A2.75 2.75 0 0 1 7.75 2H20v17H7.75A2.75 2.75 0 0 0 5 21.75v-17Z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M5 18.5A2.5 2.5 0 0 1 7.5 16H20M9 6h7M9 9h7"></path></svg><span class="text-sm font-medium">Livreto de cordel</span></div>`}
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div>
               <span class="absolute bottom-2 left-2 text-xs font-medium text-white bg-black/60 px-2 py-1 rounded">${this.escapeHtml(booklet.name)}</span>
             </div>
             <div class="p-4">
@@ -644,20 +746,38 @@
         const name = document.getElementById('bookletName').value;
         const description = document.getElementById('bookletDescription').value;
         const editId = document.getElementById('editBookletId').value;
+        const coverFile = document.getElementById('bookletCoverFile').files[0];
+        let coverImageUrl = document.getElementById('bookletCoverUrl').value || null;
 
         try {
+          if (coverFile) {
+            const formData = new FormData();
+            formData.append('image', coverFile);
+            const uploadedCover = await this.request('/api/uploads', {
+              method: 'POST',
+              body: formData
+            });
+            coverImageUrl = uploadedCover.image_url;
+          }
+
+          const bookletData = JSON.stringify({ name, description, cover_image_url: coverImageUrl });
           if (editId) {
             await this.request(`/api/booklets/${encodeURIComponent(editId)}`, {
               method: 'PATCH',
-              body: JSON.stringify({ name, description })
+              body: bookletData
             });
             this.showToast('Livreto atualizado com sucesso!');
           } else {
-            await this.request('/api/booklets', {
+            const booklet = await this.request('/api/booklets', {
               method: 'POST',
-              body: JSON.stringify({ name, description })
+              body: bookletData
             });
-            this.showToast('Livreto criado com sucesso! Adicione páginas pelo botão "Páginas".');
+            this.resetBookletForm();
+            await this.loadBooklets();
+            this.showToast('Livreto criado! Agora escolha a imagem da primeira página.');
+            this.editBookletPages(booklet.id);
+            await this.addBookletPage(booklet.id);
+            return;
           }
           
           this.resetBookletForm();
@@ -671,6 +791,7 @@
       resetBookletForm() {
         document.getElementById('bookletForm').reset();
         document.getElementById('editBookletId').value = '';
+        this.updateBookletPreview();
       }
 
       editBooklet(id) {
@@ -680,6 +801,9 @@
         document.getElementById('editBookletId').value = booklet.id;
         document.getElementById('bookletName').value = booklet.name;
         document.getElementById('bookletDescription').value = booklet.description || '';
+        document.getElementById('bookletCoverUrl').value = booklet.cover_image_url || '';
+        document.getElementById('bookletCoverFile').value = '';
+        this.updateBookletPreview();
       }
 
       async deleteBooklet(id) {
@@ -785,6 +909,7 @@
             return;
           }
         }
+        this.updatePageImagePreview();
         document.getElementById('pageEditorModal').classList.remove('hidden');
       }
 
@@ -792,6 +917,7 @@
         document.getElementById('pageEditorModal').classList.add('hidden');
         document.getElementById('pageForm').reset();
         document.getElementById('editPageId').value = '';
+        this.updatePageImagePreview();
       }
 
       async savePage() {

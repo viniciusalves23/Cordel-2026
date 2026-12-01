@@ -17,7 +17,7 @@ Plataforma Node.js pública para ler e administrar livretos de cordel. O servido
    ```
 
 2. Copie `.env.example` para `.env` e preencha `SUPABASE_URL` e `SUPABASE_SECRET_KEY`. Obtenha a chave secreta (`sb_secret_...`) nas configurações de API do Supabase; nunca use a chave publicável como chave do servidor.
-3. Execute `database/schema.sql` no SQL Editor do Supabase. Ele cria as tabelas e o bucket de imagens.
+3. Execute `database/schema.sql` no SQL Editor do Supabase. Ele cria as tabelas e o bucket de imagens. Se já executou uma versão anterior, rode novamente o arquivo atualizado para incluir a coluna da capa.
 4. Inicie o servidor:
 
    ```sh
@@ -28,14 +28,14 @@ Plataforma Node.js pública para ler e administrar livretos de cordel. O servido
 
 ## Publicação na Vercel
 
-1. No Supabase, execute `database/schema.sql` uma vez; ele cria as tabelas e o bucket usado pelos uploads.
-2. Importe este repositório no Vercel e mantenha **Root Directory** como `./` (raiz do repositório).
+1. No Supabase, execute a versão atualizada de `database/schema.sql`; ela inclui a coluna da capa e pode ser executada novamente com segurança.
+2. Importe este repositório no Vercel, selecione **Express** como Framework Preset e mantenha **Root Directory** como `./` (raiz do repositório).
 3. Configure estas variáveis de ambiente no projeto Vercel:
 
    - `SUPABASE_URL`
    - `SUPABASE_SECRET_KEY` (chave secreta `sb_secret_...` do projeto)
 
-4. Faça o deploy. A Vercel detecta o servidor Express em `server.js`; os arquivos do diretório `public` são servidos pela CDN.
+4. Faça o deploy. A configuração `vercel.json` identifica o servidor Express em `server.js`; os arquivos do diretório `public` são servidos pela CDN.
 
 Nunca coloque a chave secreta no HTML, em `public/` ou em variáveis públicas `VITE_*`. O servidor também aceita a antiga variável `SUPABASE_SERVICE_ROLE_KEY` para compatibilidade, mas prefira `SUPABASE_SECRET_KEY` com uma chave `sb_secret_...`.
 
