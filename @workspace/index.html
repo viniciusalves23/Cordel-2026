@@ -43,6 +43,11 @@
     .fade-enter-active { opacity: 1; transform: translateY(0); transition: all 0.3s ease; }
     .fade-exit { opacity: 1; transform: translateY(0); }
     .fade-exit-active { opacity: 0; transform: translateY(10px); transition: all 0.3s ease; }
+    .sortable-ghost {
+      opacity: 0.4;
+      border: 2px dashed #9ca3af;
+      background: #f3f4f6;
+    }
   </style>
 </head>
 <body class="bg-gray-50 text-gray-900 min-h-screen">
@@ -110,43 +115,11 @@
         </div>
       </div>
 
-      <!-- Booklet Display -->
+      <!-- Booklet Display - Dynamic Sheets -->
       <div class="flex justify-center min-h-[600px]">
         <div class="relative w-full max-w-2xl">
-          <!-- Sheet 1: Pages 1 & 2 -->
-          <div id="sheet1" class="booklet-sheet absolute inset-0 z-10">
-            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page1Img" class="page-image w-full h-full object-cover" alt="Página 1">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 1</div>
-            </div>
-            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page2Img" class="page-image w-full h-full object-cover" alt="Página 2">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 2</div>
-            </div>
-          </div>
-
-          <!-- Sheet 2: Pages 3 & 4 -->
-          <div id="sheet2" class="booklet-sheet absolute inset-0 z-20">
-            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page3Img" class="page-image w-full h-full object-cover" alt="Página 3">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 3</div>
-            </div>
-            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page4Img" class="page-image w-full h-full object-cover" alt="Página 4">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 4</div>
-            </div>
-          </div>
-
-          <!-- Sheet 3: Pages 5 & 6 -->
-          <div id="sheet3" class="booklet-sheet absolute inset-0 z-30">
-            <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page5Img" class="page-image w-full h-full object-cover" alt="Página 5">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 5</div>
-            </div>
-            <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
-              <img id="page6Img" class="page-image w-full h-full object-cover" alt="Página 6">
-              <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página 6</div>
-            </div>
+          <div id="sheetsContainer" class="relative w-full h-full">
+            <!-- Sheets will be dynamically injected here -->
           </div>
         </div>
       </div>
@@ -162,15 +135,13 @@
       </div>
 
       <!-- Page Indicators -->
-      <div class="flex justify-center gap-2">
-        <div class="w-3 h-3 rounded-full bg-blue-600" id="indicator1"></div>
-        <div class="w-3 h-3 rounded-full bg-gray-300" id="indicator2"></div>
-        <div class="w-3 h-3 rounded-full bg-gray-300" id="indicator3"></div>
+      <div id="sheetIndicators" class="flex justify-center gap-2">
+        <!-- Indicators will be dynamically injected here -->
       </div>
     </div>
 
     <!-- Admin Panel -->
-    <div id="adminPanel" class="hidden admin-panel fixed inset-0 z-50 bg-white/90 backdrop-blur-sm">
+    <div id="adminPanel" class="hidden admin-panel fixed inset-0 z-50 bg-white/90 backdrop-blur-sm overflow-y-auto">
       <div class="max-w-4xl mx-auto p-6">
         <div class="flex justify-between items-center mb-6">
           <h3 class="text-xl font-bold text-gray-800">Gerenciar Livretos</h3>
@@ -185,17 +156,17 @@
           <!-- Booklet Form -->
           <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
             <h4 class="text-lg font-semibold mb-4">Adicionar/Editar Livreto</h4>
-            <form id="bookletForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form id="bookletForm" class="space-y-4">
               <input type="hidden" id="editBookletId">
-              <div class="md:col-span-2">
+              <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Livreto</label>
                 <input type="text" id="bookletName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex: O Cordel da Ana Alice">
               </div>
-              <div class="md:col-span-2">
+              <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
                 <textarea id="bookletDescription" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Descrição opcional"></textarea>
               </div>
-              <div class="md:col-span-2 flex gap-3">
+              <div class="flex gap-3">
                 <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition">Salvar Livreto</button>
                 <button type="button" onclick="app.resetBookletForm()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
               </div>
@@ -229,15 +200,8 @@
             <input type="hidden" id="editPageId">
             <input type="hidden" id="editPageBookletId">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Número da Página (1-6)</label>
-              <select id="pageNumber" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
-                <option value="1">Página 1</option>
-                <option value="2">Página 2</option>
-                <option value="3">Página 3</option>
-                <option value="4">Página 4</option>
-                <option value="5">Página 5</option>
-                <option value="6">Página 6</option>
-              </select>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Número da Página</label>
+              <input type="number" id="pageNumber" min="1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" placeholder="Ex: 1">
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
@@ -255,6 +219,30 @@
               <button type="button" onclick="app.closePageEditor()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Reorder Modal -->
+    <div id="pageReorderModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+          <h3 class="text-lg font-bold text-gray-800" id="reorderModalTitle">Reordenar Páginas</h3>
+          <button onclick="app.closePageReorder()" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6">
+          <p class="text-sm text-gray-500 mb-4">Arraste as páginas para reordenar:</p>
+          <div id="reorderablePages" class="space-y-2">
+            <!-- Reorderable pages will be injected here -->
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <button onclick="app.closePageReorder()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 font-medium transition">Cancelar</button>
+            <button onclick="app.savePageOrder()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition">Salvar Ordem</button>
+          </div>
         </div>
       </div>
     </div>
@@ -283,11 +271,13 @@
       constructor() {
         this.currentBookletId = null;
         this.currentBooklet = null;
-        this.currentSheet = 0; // 0, 1, 2
+        this.currentSheet = 0;
         this.zoomLevel = 1;
         this.booklets = [];
         this.isAdminVisible = false;
         this.editingPageId = null;
+        this.reorderingBookletId = null;
+        this.reorderingPages = [];
         
         this.init();
       }
@@ -363,7 +353,7 @@
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                6 páginas
+                Páginas dinâmicas
               </div>
             </div>
           </div>
@@ -373,6 +363,9 @@
       async openBooklet(bookletId) {
         this.currentBookletId = bookletId;
         this.currentSheet = 0;
+        
+        // Load booklet info
+        this.currentBooklet = this.booklets.find(b => b.id === bookletId);
         
         // Load pages for this booklet
         const { data, error } = await supabase
@@ -388,34 +381,79 @@
         }
 
         const pages = data || [];
-        this.currentBooklet = this.booklets.find(b => b.id === bookletId);
         
         // Update title
         document.getElementById('viewerTitle').textContent = this.currentBooklet.name;
 
-        // Populate page images
-        const pageMap = {};
-        pages.forEach(p => {
-          pageMap[p.page_number] = p;
-        });
-
-        for (let i = 1; i <= 6; i++) {
-          const page = pageMap[i];
-          const imgElement = document.getElementById(`page${i}Img`);
-          if (page && page.image_url) {
-            imgElement.src = page.image_url;
-            imgElement.alt = `Página ${i}`;
-          } else {
-            imgElement.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500"><rect fill="%23e5e7eb" width="400" height="500"/><text x="50%" y="50%" font-size="24" fill="%239ca3af" text-anchor="middle" dy=".3em">Página ${i}</text></svg>';
-            imgElement.alt = `Página ${i} (não disponível)`;
-          }
-        }
+        // Render dynamic sheets
+        this.renderSheets(pages);
 
         // Switch views
         document.getElementById('bookletListView').classList.add('hidden');
         document.getElementById('bookletViewerView').classList.remove('hidden');
 
         this.updateSheetDisplay();
+      }
+
+      renderSheets(pages) {
+        const container = document.getElementById('sheetsContainer');
+        const indicators = document.getElementById('sheetIndicators');
+        
+        // Group pages into sheets (2 pages per sheet: frente + verso)
+        const sheets = [];
+        for (let i = 0; i < pages.length; i += 2) {
+          const sheetPages = pages.slice(i, i + 2);
+          sheets.push(sheetPages);
+        }
+
+        // Render sheets
+        container.innerHTML = sheets.map((sheetPages, sheetIndex) => {
+          const page1 = sheetPages[0];
+          const page2 = sheetPages[1];
+          
+          return `
+            <div id="sheet${sheetIndex}" class="booklet-sheet absolute inset-0 z-${sheets.length - sheetIndex}">
+              ${page1 ? `
+                <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+                  <img id="page${page1.page_number}Img" class="page-image w-full h-full object-cover" alt="Página ${page1.page_number}" src="${page1.image_url || ''}">
+                  <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página ${page1.page_number}</div>
+                </div>
+              ` : `
+                <div class="booklet-page w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400">Página vazia</div>
+                </div>
+              `}
+              ${page2 ? `
+                <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+                  <img id="page${page2.page_number}Img" class="page-image w-full h-full object-cover" alt="Página ${page2.page_number}" src="${page2.image_url || ''}">
+                  <div class="absolute bottom-2 left-2 text-xs font-medium text-gray-500 bg-white/80 px-2 py-1 rounded">Página ${page2.page_number}</div>
+                </div>
+              ` : `
+                <div class="booklet-page booklet-page-back w-full h-full bg-white shadow-2xl border border-gray-200 relative overflow-hidden">
+                  <div class="absolute inset-0 flex items-center justify-center text-gray-400">Página vazia</div>
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        // Render indicators
+        indicators.innerHTML = sheets.map((_, i) => `
+          <div class="w-3 h-3 rounded-full transition-colors" id="indicator${i}" ${i === 0 ? 'class="w-3 h-3 rounded-full bg-blue-600"' : 'class="w-3 h-3 rounded-full bg-gray-300"'}></div>
+        `).join('');
+
+        // Setup zoom listeners for new images
+        setTimeout(() => {
+          document.querySelectorAll('.page-image').forEach(img => {
+            img.addEventListener('click', (e) => {
+              if (this.zoomLevel === 1) {
+                this.zoomInPage(e.target);
+              } else {
+                this.zoomOutPage(e.target);
+              }
+            });
+          });
+        }, 0);
       }
 
       showBookletList() {
@@ -426,35 +464,33 @@
       }
 
       updateSheetDisplay() {
+        const totalSheets = document.querySelectorAll('.booklet-sheet').length;
+        
         // Hide all sheets first
-        [1, 2, 3].forEach(i => {
-          const sheet = document.getElementById(`sheet${i}`);
+        document.querySelectorAll('.booklet-sheet').forEach((sheet, index) => {
           sheet.classList.remove('sheet-folded');
-          sheet.style.zIndex = 10 - i;
+          sheet.style.zIndex = totalSheets - index;
         });
 
         // Show current sheet and fold previous ones
         if (this.currentSheet === 0) {
           // Show sheet 1 only
-          document.getElementById('sheet1').style.zIndex = 30;
-          document.getElementById('sheet2').style.zIndex = 20;
-          document.getElementById('sheet3').style.zIndex = 10;
-        } else if (this.currentSheet === 1) {
-          // Fold sheet 1, show sheet 2
-          document.getElementById('sheet1').classList.add('sheet-folded');
-          document.getElementById('sheet2').style.zIndex = 30;
-          document.getElementById('sheet3').style.zIndex = 20;
-        } else if (this.currentSheet === 2) {
-          // Fold sheets 1 and 2, show sheet 3
-          document.getElementById('sheet1').classList.add('sheet-folded');
-          document.getElementById('sheet2').classList.add('sheet-folded');
-          document.getElementById('sheet3').style.zIndex = 30;
+          document.querySelectorAll('.booklet-sheet').forEach((sheet, index) => {
+            sheet.style.zIndex = totalSheets - index;
+          });
+        } else {
+          // Fold previous sheets
+          document.querySelectorAll('.booklet-sheet').forEach((sheet, index) => {
+            if (index < this.currentSheet) {
+              sheet.classList.add('sheet-folded');
+            }
+            sheet.style.zIndex = totalSheets - index;
+          });
         }
 
         // Update indicators
-        [1, 2, 3].forEach(i => {
-          const indicator = document.getElementById(`indicator${i}`);
-          if (i - 1 === this.currentSheet) {
+        document.querySelectorAll('[id^="indicator"]').forEach((indicator, index) => {
+          if (index === this.currentSheet) {
             indicator.className = 'w-3 h-3 rounded-full bg-blue-600';
           } else {
             indicator.className = 'w-3 h-3 rounded-full bg-gray-300';
@@ -463,7 +499,7 @@
 
         // Update buttons
         document.getElementById('prevBtn').disabled = this.currentSheet === 0;
-        document.getElementById('nextBtn').disabled = this.currentSheet === 2;
+        document.getElementById('nextBtn').disabled = this.currentSheet >= totalSheets - 1;
       }
 
       prevSheet() {
@@ -474,7 +510,8 @@
       }
 
       nextSheet() {
-        if (this.currentSheet < 2) {
+        const totalSheets = document.querySelectorAll('.booklet-sheet').length;
+        if (this.currentSheet < totalSheets - 1) {
           this.currentSheet++;
           this.updateSheetDisplay();
         }
@@ -541,16 +578,28 @@
 
       async renderAdminBookletList() {
         const container = document.getElementById('adminBookletList');
-        container.innerHTML = this.booklets.map(booklet => `
+        
+        // Load page counts for each booklet
+        const bookletsWithCounts = await Promise.all(this.booklets.map(async (booklet) => {
+          const { data: pages } = await supabase
+            .from('cordel_pages')
+            .select('page_number')
+            .eq('booklet_id', booklet.id)
+            .order('page_number', { ascending: true });
+          return { ...booklet, pageCount: pages ? pages.length : 0, pages: pages || [] };
+        }));
+
+        container.innerHTML = bookletsWithCounts.map(booklet => `
           <div class="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
             <div>
               <div class="font-medium text-gray-800">${booklet.name}</div>
-              <div class="text-xs text-gray-500">${booklet.id}</div>
+              <div class="text-xs text-gray-500">${booklet.id} • ${booklet.pageCount} páginas</div>
             </div>
             <div class="flex gap-2">
               <button onclick="app.editBooklet('${booklet.id}')" class="text-blue-600 hover:text-blue-800 text-sm">Editar</button>
-              <button onclick="app.deleteBooklet('${booklet.id}')" class="text-red-600 hover:text-red-800 text-sm">Excluir</button>
               <button onclick="app.editBookletPages('${booklet.id}')" class="text-green-600 hover:text-green-800 text-sm">Páginas</button>
+              <button onclick="app.reorderBookletPages('${booklet.id}')" class="text-purple-600 hover:text-purple-800 text-sm">Reordenar</button>
+              <button onclick="app.deleteBooklet('${booklet.id}')" class="text-red-600 hover:text-red-800 text-sm">Excluir</button>
             </div>
           </div>
         `).join('');
@@ -576,23 +625,7 @@
               .select();
             if (error) throw error;
             
-            const newBooklet = data[0];
-            // Create default pages (1-6)
-            const defaultPages = [];
-            for (let i = 1; i <= 6; i++) {
-              defaultPages.push({
-                booklet_id: newBooklet.id,
-                page_number: i,
-                page_type: i % 2 === 1 ? 'frente' : 'verso',
-                image_url: ''
-              });
-            }
-            const { error: pagesError } = await supabase
-              .from('cordel_pages')
-              .insert(defaultPages);
-            if (pagesError) throw pagesError;
-            
-            this.showToast('Livreto criado com sucesso!');
+            this.showToast('Livreto criado com sucesso! Adicione páginas pelo botão "Páginas".');
           }
           
           this.resetBookletForm();
@@ -649,19 +682,17 @@
               return;
             }
             
-            // Store bookletId for page editing
             document.getElementById('editPageBookletId').value = bookletId;
             
-            // Show first page for editing by default
             if (data && data.length > 0) {
               this.openPageEditor(data[0].id);
+            } else {
+              this.showToast('Nenhuma página encontrada. Adicione uma nova página.');
             }
           });
       }
 
       openPageEditor(pageId) {
-        const page = this.booklets.flatMap(b => b.pages || []).find(p => p.id === pageId);
-        // We need to fetch the page data
         supabase
           .from('cordel_pages')
           .select('*')
@@ -719,6 +750,107 @@
         }
       }
 
+      // Page Reordering
+      async reorderBookletPages(bookletId) {
+        this.reorderingBookletId = bookletId;
+        
+        const { data, error } = await supabase
+          .from('cordel_pages')
+          .select('*')
+          .eq('booklet_id', bookletId)
+          .order('page_number', { ascending: true });
+
+        if (error) {
+          console.error(error);
+          return;
+        }
+
+        this.reorderingPages = data || [];
+        document.getElementById('reorderModalTitle').textContent = `Reordenar Páginas - ${this.booklets.find(b => b.id === bookletId)?.name || ''}`;
+        
+        this.renderReorderablePages();
+        document.getElementById('pageReorderModal').classList.remove('hidden');
+      }
+
+      renderReorderablePages() {
+        const container = document.getElementById('reorderablePages');
+        container.innerHTML = this.reorderingPages.map((page, index) => `
+          <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200 cursor-move" 
+               draggable="true" 
+               data-page-id="${page.id}"
+               data-index="${index}"
+               ondragstart="app.handleDragStart(event)"
+               ondragover="app.handleDragOver(event)"
+               ondrop="app.handleDrop(event)">
+            <span class="text-gray-400 text-xs font-mono">⋮⋮</span>
+            <div class="flex-1">
+              <div class="text-sm font-medium text-gray-800">Página ${page.page_number}</div>
+              <div class="text-xs text-gray-500">${page.page_type} • ${page.image_url || 'Sem imagem'}</div>
+            </div>
+            <span class="text-gray-400">${index + 1}</span>
+          </div>
+        `).join('');
+      }
+
+      handleDragStart(e) {
+        e.dataTransfer.setData('text/plain', e.target.dataset.index);
+        e.target.classList.add('sortable-ghost');
+      }
+
+      handleDragOver(e) {
+        e.preventDefault();
+      }
+
+      handleDrop(e) {
+        e.preventDefault();
+        const fromIndex = parseInt(e.dataTransfer.getData('text/plain'));
+        const toIndex = parseInt(e.target.closest('[data-index]').dataset.index);
+        
+        if (fromIndex !== toIndex) {
+          const moved = this.reorderingPages.splice(fromIndex, 1)[0];
+          this.reorderingPages.splice(toIndex, 0, moved);
+          this.renderReorderablePages();
+        }
+        
+        document.querySelectorAll('.sortable-ghost').forEach(el => el.classList.remove('sortable-ghost'));
+      }
+
+      closePageReorder() {
+        document.getElementById('pageReorderModal').classList.add('hidden');
+        this.reorderingBookletId = null;
+        this.reorderingPages = [];
+      }
+
+      async savePageOrder() {
+        try {
+          // Update page numbers based on new order
+          const updates = this.reorderingPages.map((page, index) => ({
+            page_number: index + 1,
+            id: page.id
+          }));
+
+          for (const update of updates) {
+            const { error } = await supabase
+              .from('cordel_pages')
+              .update({ page_number: update.page_number })
+              .eq('id', update.id);
+            if (error) throw error;
+          }
+
+          this.showToast('Ordem das páginas salva com sucesso!');
+          this.closePageReorder();
+          
+          // Refresh if viewing this booklet
+          if (this.currentBookletId === this.reorderingBookletId) {
+            await this.openBooklet(this.currentBookletId);
+          }
+          this.renderAdminBookletList();
+        } catch (error) {
+          console.error(error);
+          this.showToast('Erro ao salvar ordem das páginas', 'error');
+        }
+      }
+
       async refreshData() {
         await this.loadBooklets();
         this.showToast('Dados atualizados!');
@@ -745,3 +877,6 @@
   </script>
 </body>
 </html>
+
+</write_to_file>
+</write_file>

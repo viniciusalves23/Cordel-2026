@@ -14,10 +14,11 @@ CREATE TABLE cordel_booklets (
 );
 
 -- Tabela de Páginas
+-- Suporta qualquer quantidade de páginas por livreto (não limitado a 6)
 CREATE TABLE cordel_pages (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
   booklet_id UUID REFERENCES cordel_booklets(id) ON DELETE CASCADE,
-  page_number INTEGER NOT NULL, -- 1 a 6
+  page_number INTEGER NOT NULL, -- Número da página (qualquer inteiro positivo)
   page_type TEXT NOT NULL CHECK (page_type IN ('frente', 'verso')),
   image_url TEXT NOT NULL,
   image_path TEXT, -- Caminho original da imagem
@@ -77,3 +78,6 @@ CREATE TRIGGER update_cordel_pages_updated_at BEFORE UPDATE ON cordel_pages
 
 -- Inserir dados iniciais (exemplo - substitua pelos dados reais)
 -- Os dados devem ser inseridos via interface de administração ou script de migração
+
+</write_to_file>
+</write_file>
