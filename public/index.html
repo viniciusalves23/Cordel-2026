@@ -27,6 +27,9 @@
       max-width: 520px;
       aspect-ratio: 0.707 / 1;
     }
+    .book-spread.hidden {
+      display: none !important;
+    }
     .book-spread:not(.hidden) {
       animation: spread-open 360ms cubic-bezier(.2,.7,.2,1) both;
     }
@@ -87,11 +90,10 @@
     }
     @media (max-width: 640px) {
       .book-spread.double {
-        grid-template-columns: minmax(0, 1fr);
-        aspect-ratio: auto;
-        gap: .75rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        aspect-ratio: 1.414 / 1;
       }
-      .book-spread.double::after { display: none; }
+      .book-spread.double::after { width: 8px; }
       .book-page { aspect-ratio: .707 / 1; border-radius: 12px !important; }
     }
   </style>
@@ -194,14 +196,8 @@
         </div>
       </div>
 
-      <div class="rounded-3xl border border-amber-100 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 p-3 shadow-inner sm:p-8">
-        <div id="sheetsContainer" class="mx-auto w-full" aria-live="polite">
-          <!-- Spreads are built from each physical sheet's front and back. -->
-        </div>
-      </div>
-
-      <div class="flex flex-col items-center gap-4">
-        <div class="flex w-full max-w-xl items-center justify-between gap-3">
+      <div class="sticky top-16 z-40 -mx-4 bg-gray-50/95 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:py-0">
+        <div class="mx-auto flex w-full max-w-xl items-center justify-between gap-3">
           <button onclick="app.prevSheet()" id="prevBtn" class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
             <span aria-hidden="true">←</span> Anterior
           </button>
@@ -213,11 +209,20 @@
             Próxima <span aria-hidden="true">→</span>
           </button>
         </div>
+      </div>
+
+      <div class="rounded-3xl border border-amber-100 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 p-3 shadow-inner sm:p-8">
+        <div id="sheetsContainer" class="mx-auto w-full" aria-live="polite">
+          <!-- Spreads are built from each physical sheet's front and back. -->
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-4">
         <div id="sheetIndicators" class="flex justify-center gap-2" aria-label="Páginas do livreto">
           <!-- Clickable spread indicators are generated here. -->
         </div>
         <p class="max-w-2xl text-center text-xs leading-relaxed text-gray-500">
-          A simulação percorre as frentes das folhas de fora para dentro e depois os versos de dentro para fora, como um livreto dobrado.
+          A simulação percorre as frentes das folhas de fora para dentro e depois os versos de dentro para fora. Use as setas do teclado ou os botões para folhear.
         </p>
       </div>
     </div>
@@ -456,6 +461,19 @@
       }
 
       setupEventListeners() {
+        window.addEventListener('keydown', event => {
+          if (this.currentBookletId === null ||
+              document.getElementById('bookletViewerView').classList.contains('hidden') ||
+              ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            this.prevSheet();
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            this.nextSheet();
+          }
+        });
+
         // Booklet form
         document.getElementById('bookletForm').addEventListener('submit', (e) => {
           e.preventDefault();
@@ -617,6 +635,7 @@
         // Switch views
         document.getElementById('bookletListView').classList.add('hidden');
         document.getElementById('bookletViewerView').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         this.updateSheetDisplay();
       }
