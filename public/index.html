@@ -27,9 +27,6 @@
     .book-spread.hidden {
       display: none !important;
     }
-    .book-spread:not(.hidden) {
-      animation: spread-open 360ms cubic-bezier(.2,.7,.2,1) both;
-    }
     .book-spread.sheet::after {
       position: absolute;
       top: 0;
@@ -42,9 +39,25 @@
       background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .18), rgba(255, 255, 255, .18), transparent);
       pointer-events: none;
     }
-    @keyframes spread-open {
-      from { opacity: .4; transform: rotateY(-5deg) translateX(10px); }
-      to { opacity: 1; transform: rotateY(0) translateX(0); }
+    .book-spread.turn-forward {
+      animation: turn-forward 620ms cubic-bezier(.22,.75,.22,1) both;
+      transform-origin: center;
+      backface-visibility: hidden;
+    }
+    .book-spread.turn-back {
+      animation: turn-back 620ms cubic-bezier(.22,.75,.22,1) both;
+      transform-origin: center;
+      backface-visibility: hidden;
+    }
+    @keyframes turn-forward {
+      0% { opacity: .65; filter: brightness(.65); transform: perspective(1400px) rotateY(-82deg); }
+      48% { opacity: .92; filter: brightness(.88); transform: perspective(1400px) rotateY(-18deg); }
+      100% { opacity: 1; filter: brightness(1); transform: perspective(1400px) rotateY(0); }
+    }
+    @keyframes turn-back {
+      0% { opacity: .65; filter: brightness(.65); transform: perspective(1400px) rotateY(82deg); }
+      48% { opacity: .92; filter: brightness(.88); transform: perspective(1400px) rotateY(18deg); }
+      100% { opacity: 1; filter: brightness(1); transform: perspective(1400px) rotateY(0); }
     }
     .zoom-container {
       cursor: zoom-in;
@@ -74,6 +87,11 @@
     @media (max-width: 640px) {
       .book-spread { border-radius: 10px; }
       .book-spread.sheet::after { width: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .book-spread.turn-forward,
+      .book-spread.turn-back { animation: none; }
+      .page-image { transition: none; }
     }
   </style>
 </head>
@@ -670,11 +688,19 @@
         this.currentBooklet = null;
       }
 
-      updateSheetDisplay() {
+      updateSheetDisplay(direction = null) {
         const totalSpreads = this.readingSpreads.length;
         document.querySelectorAll('.book-spread').forEach((spread, index) => {
+          spread.classList.remove('turn-forward', 'turn-back');
           spread.classList.toggle('hidden', index !== this.currentSheet);
         });
+        if (direction) {
+          const activeSpread = document.getElementById(`spread${this.currentSheet}`);
+          if (activeSpread) {
+            void activeSpread.offsetWidth;
+            activeSpread.classList.add(direction === 'forward' ? 'turn-forward' : 'turn-back');
+          }
+        }
         document.querySelectorAll('#sheetIndicators button').forEach((indicator, index) => {
           indicator.className = `h-2.5 rounded-full transition-all ${index === this.currentSheet ? 'w-7 bg-blue-700' : 'w-2.5 bg-gray-300 hover:bg-gray-400'}`;
           if (index === this.currentSheet) indicator.setAttribute('aria-current', 'step');
@@ -691,21 +717,22 @@
       prevSheet() {
         if (this.currentSheet > 0) {
           this.currentSheet--;
-          this.updateSheetDisplay();
+          this.updateSheetDisplay('back');
         }
       }
 
       nextSheet() {
         if (this.currentSheet < this.readingSpreads.length - 1) {
           this.currentSheet++;
-          this.updateSheetDisplay();
+          this.updateSheetDisplay('forward');
         }
       }
 
       goToSheet(index) {
-        if (index >= 0 && index < this.readingSpreads.length) {
+        if (index >= 0 && index < this.readingSpreads.length && index !== this.currentSheet) {
+          const direction = index > this.currentSheet ? 'forward' : 'back';
           this.currentSheet = index;
-          this.updateSheetDisplay();
+          this.updateSheetDisplay(direction);
         }
       }
 
